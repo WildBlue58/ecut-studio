@@ -1,6 +1,6 @@
-<h1 align="center"><img src="web/public/mark.svg" width="34" alt=""> 东理片场 · ECUT Studio</h1>
+<h1 align="center"><img src="web/public/mark.svg" width="34" alt=""> 东理片场 ECUT&nbsp;Studio</h1>
 
-<p align="center"><strong>从一页剧本到片尾署名，和同学一起拍完一部短片。</strong></p>
+<p align="center"><strong>从一页剧本到片尾署名，一起拍部短片。</strong></p>
 
 <p align="center">
   <a href="pom.xml"><img alt="Java 17" src="https://img.shields.io/badge/Java-17-D54C2A?style=flat-square&amp;logo=openjdk&amp;logoColor=white"></a>
@@ -15,8 +15,8 @@
   <a href="#片场导览">片场导览</a> ·
   <a href="#技术栈">技术栈</a> ·
   <a href="#快速启动">快速启动</a> ·
-  <a href="#五分钟演示">五分钟演示</a> ·
-  <a href="#项目文档">项目文档</a>
+  <a href="#五分钟演示">演示</a> ·
+  <a href="#项目文档">文档</a>
 </p>
 
 ![校园展映片单，选中《雨停之前》时显示对应剧照、简介和播放入口](docs/screenshots/screening.jpg)
@@ -27,7 +27,7 @@
 
 > **《雨停之前》**　教学楼门口，雨停了。小林把伞合上，听见身后有人叫他的名字。他没有回头。
 
-这场戏只有三个镜头。第二镜收进了风噪，需要有人来补录伞扣声。跟着这条线索，看看剧组怎么拍完这场戏。点击截图可看大图。
+这场戏拆成了三个镜头。第二镜收进了风噪，剧组要找人补录伞扣声。点击下方截图可看大图。
 
 <table>
   <tr>
@@ -51,7 +51,7 @@
     <td width="50%" valign="top">
       <a href="docs/screenshots/review.jpg"><img src="docs/screenshots/review.jpg" alt="视频暂停在第 17 秒，右侧是调整伞扣声的审片意见" width="100%"></a>
       <br><strong>04　按时间码审片</strong><br>
-      点意见旁的 <code>00:17</code>，回到提出修改的那一秒。换一版剪辑，旧意见仍留在原版。
+      点 <code>00:17</code>，回到伞扣声需要提前的位置。换一版剪辑，旧意见仍留在原版。
     </td>
   </tr>
   <tr>
@@ -76,18 +76,18 @@
   <a href="docs/screenshots/mobile-casting.png"><img src="docs/screenshots/mobile-casting.png" width="30%" alt="手机端查看场记岗位、工作时间和申请入口"></a>
 </p>
 
-<p align="center"><sub>浏览片单　·　对照分镜看片　·　报名进组　｜　390 × 844 模拟视口</sub></p>
+<p align="center"><sub>片单 · 分镜对照 · 报名　｜　390 × 844 模拟视口</sub></p>
 
 ## 技术栈
 
 浏览器只需访问一个地址。嵌入式 Tomcat 同时提供 Vue 静态页面和 Spring MVC 接口，Docker Compose 负责启动 MySQL。
 
-| 层次 | 技术 | 在片场里负责什么 |
-| --- | --- | --- |
-| [前端](web/src) | Vue 3.5、TypeScript 5.9、Vite 7、Element Plus、Lucide | 分镜编辑、岗位筛选、拍摄进度与播放器联动 |
-| [后端](src/main/java/studio) | Java 17、Spring 6.2、Spring MVC、Tomcat 10.1 | 会话、影片权限、录用事务与展映发布 |
-| [数据](src/main/resources/mappers) | MyBatis 3.5、XML 映射、MySQL 8.4 | 用 [16 张表](db) 关联影片、镜头、条次、版本和署名 |
-| [媒体](src/main/java/studio/ReviewMedia.java) | MP4、WebVTT、HTTP Range | 视频分段读取、字幕加载与时间点跳转 |
+| 技术与版本 | 主要职责 |
+| --- | --- |
+| **[前端](web/src)** · Vue 3.5、TypeScript 5.9、Vite 7、Element Plus、Lucide | 分镜编辑、岗位筛选、拍摄进度与播放器联动 |
+| **[后端](src/main/java/studio)** · Java 17、Spring 6.2、Spring MVC、Tomcat 10.1 | 会话、影片权限、录用事务与展映发布 |
+| **[数据](src/main/resources/mappers)** · MyBatis 3.5、XML 映射、MySQL 8.4 | 用 [16 张表](db) 关联影片、镜头、条次、版本和署名 |
+| **[媒体](src/main/java/studio/ReviewMedia.java)** · MP4、WebVTT、HTTP Range | 视频分段读取、字幕加载与时间点跳转 |
 
 <details>
 <summary><strong>实现细节</strong>　最后一个名额、重排镜头与撤片后的链接</summary>
