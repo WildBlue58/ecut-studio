@@ -1,0 +1,103 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="studio.ShootMapper">
+    <update id="touch">
+        UPDATE films SET updated_at = NOW() WHERE id = #{filmId}
+    </update>
+
+    <select id="nextCall" resultType="map">
+        SELECT c.id AS callId, c.film_id AS filmId, c.title, DATE_FORMAT(c.start_at, '%Y-%m-%d %H:%i') AS startAt, c.location
+        FROM shoot_calls c JOIN shoot_attendees a ON a.call_id=c.id
+        JOIN members m ON m.film_id=c.film_id AND m.user_id=a.user_id
+        WHERE a.user_id=#{userId} AND c.start_at >= NOW()
+        ORDER BY c.start_at, c.id LIMIT 1
+    </select>
+
+    <select id="calls" resultType="map">
+        SELECT id, title, DATE_FORMAT(start_at, '%Y-%m-%dT%H:%i') AS startAt,
+               location, scene_info AS sceneInfo, note, revision, schedule_version AS version
+        FROM shoot_calls WHERE film_id = #{filmId}
+        ORDER BY CASE WHEN start_at >= NOW() THEN 0 ELSE 1 END,
+                 CASE WHEN start_at >= NOW() THEN start_at END, start_at DESC, id
+    </select>
+
+    <select id="attendees" resultType="map">
+        SELECT a.call_id AS callId, a.user_id AS userId, a.confirmed_version AS confirmedVersion
+        FROM shoot_attendees a JOIN shoot_calls c ON c.id = a.call_id
+        JOIN members m ON m.film_id = c.film_id AND m.user_id = a.user_id
+        WHERE c.film_id = #{filmId} ORDER BY a.user_id
+    </select>
+
+    <select id="members" resultType="map">
+        SELECT u.id, u.name, u.username FROM members m JOIN users u ON u.id = m.user_id
+        WHERE m.film_id = #{filmId} ORDER BY u.id
+    </select>
+
+    <select id="shots" resultType="map">
+        SELECT s.id, s.description, s.still, c.id AS sceneId, c.title AS sceneTitle,
+               c.position AS sceneNo, s.position AS shotNo
+        FROM scenes c JOIN shots s ON s.scene_id = c.id
+        WHERE c.film_id = #{filmId} ORDER BY c.position, c.id, s.position, s.id
+    </select>
+
+    <select id="takes" resultType="map">
+        SELECT t.shot_id AS shotId, t.take_no AS takeNo, t.note, t.chosen
+        FROM scenes c JOIN shots s ON s.scene_id = c.id JOIN shoot_takes t ON t.shot_id = s.id
+        WHERE c.film_id = #{filmId} ORDER BY t.shot_id, t.take_no
+    </select>
+
+    <insert id="insertCall" useGeneratedKeys="true" keyProperty="call.id">
+        INSERT INTO shoot_calls (film_id, title, start_at, location, scene_info, note)
+        VALUES (#{filmId}, #{call.title}, #{call.startAt}, #{call.location}, #{call.sceneInfo}, #{call.note})
+    </insert>
+
+    <update id="updateCall">
+        UPDATE shoot_calls
+        SET schedule_version = schedule_version +
+            IF(start_at != CAST(#{call.startAt} AS DATETIME)
+               OR CAST(location AS BINARY) != CAST(#{call.location} AS BINARY), 1, 0),
+            revision = revision + 1, title = #{call.title}, start_at = #{call.startAt},
+            location = #{call.location}, scene_info = #{call.sceneInfo}, note = #{call.note}
+        WHERE film_id = #{filmId} AND id = #{call.id} AND revision = #{call.revision}
+    </update>
+
+    <delete id="removeAbsent">
+        DELETE FROM shoot_attendees WHERE call_id = #{callId} AND user_id NOT IN
+        <foreach collection="userIds" item="id" open="(" close=")" separator=",">#{id}</foreach>
+    </delete>
+
+    <insert id="addAttendees">
+        INSERT INTO shoot_attendees (call_id, user_id) VALUES
+        <foreach collection="userIds" item="id" separator=",">(#{callId}, #{id})</foreach>
+        ON DUPLICATE KEY UPDATE user_id = shoot_attendees.user_id
+    </insert>
+
+    <select id="lockSchedule" resultType="int">
+        SELECT c.schedule_version FROM shoot_calls c JOIN shoot_attendees a ON c.id = a.call_id
+        WHERE c.film_id = #{filmId} AND c.id = #{callId} AND a.user_id = #{userId}
+        FOR UPDATE
+    </select>
+
+    <update id="confirm">
+        UPDATE shoot_attendees SET confirmed_version = #{version}
+        WHERE call_id = #{callId} AND user_id = #{userId}
+    </update>
+
+    <select id="lockShot" resultType="long">
+        SELECT s.id FROM shots s JOIN scenes c ON c.id = s.scene_id
+        WHERE c.film_id = #{filmId} AND s.id = #{shotId} FOR UPDATE
+    </select>
+
+    <select id="lastTake" resultType="int">
+        SELECT take_no FROM shoot_takes WHERE shot_id = #{shotId}
+        ORDER BY take_no DESC LIMIT 1 FOR UPDATE
+    </select>
+
+    <insert id="insertTake">
+        INSERT INTO shoot_takes (shot_id, take_no, note) VALUES (#{shotId}, #{takeNo}, #{note})
+    </insert>
+
+    <update id="choose">
+        UPDATE shoot_takes SET chosen = (take_no = #{takeNo}) WHERE shot_id = #{shotId}
+    </update>
+</mapper>

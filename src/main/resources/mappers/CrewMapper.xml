@@ -1,0 +1,85 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="studio.CrewMapper">
+    <sql id="publicJob">
+        j.id, j.film_title AS filmTitle, j.role_name AS roleName,
+        j.capacity, j.hired_count AS hiredCount, j.campus, j.weekday,
+        j.start_time AS startTime, j.end_time AS endTime, j.equipment, j.description, j.cover
+    </sql>
+
+    <select id="openJobs" resultType="map">
+        SELECT <include refid="publicJob"/>,
+               CASE WHEN f.owner_id = #{viewerId,jdbcType=BIGINT} THEN f.id END AS manageFilmId
+        FROM crew_jobs j JOIN films f ON f.id = j.film_id
+        WHERE j.hired_count &lt; j.capacity ORDER BY j.id DESC
+    </select>
+
+    <select id="myApplications" resultType="map">
+        SELECT <include refid="publicJob"/>, a.status, a.availability, a.note,
+               CASE WHEN a.status = 'accepted' THEN j.film_id END AS filmId
+        FROM crew_applications a JOIN crew_jobs j ON j.id = a.job_id
+        WHERE a.user_id = #{userId} ORDER BY a.id DESC
+    </select>
+
+    <select id="members" resultType="map">
+        SELECT u.id, u.name, GROUP_CONCAT(DISTINCT j.role_name ORDER BY j.role_name SEPARATOR '、') AS roles
+        FROM members m JOIN users u ON u.id = m.user_id
+        LEFT JOIN crew_applications a ON a.user_id = m.user_id AND a.status = 'accepted'
+        LEFT JOIN crew_jobs j ON j.id = a.job_id AND j.film_id = m.film_id
+        WHERE m.film_id = #{filmId}
+        GROUP BY u.id, u.name ORDER BY u.id
+    </select>
+
+    <select id="filmJobs" resultType="map">
+        SELECT <include refid="publicJob"/> FROM crew_jobs j
+        WHERE j.film_id = #{filmId} ORDER BY j.id DESC
+    </select>
+
+    <select id="pending" resultType="map">
+        SELECT a.id, a.job_id AS jobId, u.name, u.username, a.availability, a.note
+        FROM crew_applications a JOIN crew_jobs j ON j.id = a.job_id
+        JOIN users u ON u.id = a.user_id
+        WHERE j.film_id = #{filmId} AND a.status = 'pending' ORDER BY a.id
+    </select>
+
+    <select id="ownerId" resultType="long">
+        SELECT owner_id FROM films WHERE id = #{filmId}
+    </select>
+
+    <insert id="publish">
+        INSERT INTO crew_jobs (film_id, film_title, role_name, capacity, campus, weekday,
+                               start_time, end_time, equipment, description, cover)
+        SELECT id, title, #{job.roleName}, #{job.capacity}, #{job.campus}, #{job.weekday},
+               #{job.startTime}, #{job.endTime}, #{job.equipment}, #{job.description}, NULLIF(#{job.cover}, '')
+        FROM films WHERE id = #{filmId} AND BINARY title = #{job.filmTitle}
+    </insert>
+
+    <select id="lockJob" resultType="map">
+        SELECT film_id AS filmId, capacity - hired_count AS remaining
+        FROM crew_jobs WHERE id = #{jobId} FOR UPDATE
+    </select>
+
+    <insert id="apply">
+        INSERT INTO crew_applications (job_id, user_id, availability, note)
+        VALUES (#{jobId}, #{userId}, #{availability}, #{note})
+    </insert>
+
+    <update id="decide">
+        UPDATE crew_applications SET status = #{status}
+        WHERE id = #{applicationId} AND job_id = #{jobId} AND status = 'pending'
+    </update>
+
+    <insert id="joinCrew">
+        INSERT INTO members (film_id, user_id)
+        SELECT #{filmId}, user_id FROM crew_applications WHERE id = #{applicationId}
+        ON DUPLICATE KEY UPDATE film_id = #{filmId}
+    </insert>
+
+    <update id="hire">
+        UPDATE crew_jobs SET hired_count = hired_count + 1 WHERE id = #{jobId}
+    </update>
+
+    <update id="markFilled">
+        UPDATE crew_applications SET status = 'filled' WHERE job_id = #{jobId} AND status = 'pending'
+    </update>
+</mapper>

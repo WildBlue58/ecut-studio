@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="studio.StudioMapper">
+  <select id="user" resultType="map">
+    SELECT id, username, name, bio FROM users WHERE id=#{id}
+  </select>
+  <select id="account" resultType="map">
+    SELECT id, password_hash AS hash FROM users WHERE username=#{username}
+  </select>
+  <insert id="register">
+    INSERT INTO users (username,name,password_hash) VALUES (#{username},#{name},#{hash})
+  </insert>
+  <update id="profile">UPDATE users SET name=#{name},bio=#{bio} WHERE id=#{id}</update>
+  <select id="member" resultType="boolean">
+    SELECT EXISTS(SELECT 1 FROM members WHERE film_id=#{filmId} AND user_id=#{userId})
+  </select>
+  <select id="owner" resultType="boolean">
+    SELECT EXISTS(SELECT 1 FROM films WHERE id=#{filmId} AND owner_id=#{userId})
+  </select>
+  <sql id="summary">
+    SELECT f.id,f.title,f.synopsis,f.cover,f.owner_id AS ownerId,u.name AS director
+    FROM films f JOIN users u ON u.id=f.owner_id
+  </sql>
+  <select id="films" resultType="map">
+    <include refid="summary"/> JOIN members m ON m.film_id=f.id
+    WHERE m.user_id=#{userId} ORDER BY f.updated_at DESC,f.id DESC
+  </select>
+  <select id="film" resultType="map"><include refid="summary"/> WHERE f.id=#{filmId}</select>
+  <insert id="create" useGeneratedKeys="true" keyProperty="id">
+    INSERT INTO films (owner_id,title,synopsis,cover) VALUES (#{ownerId},#{title},#{synopsis},#{cover})
+  </insert>
+  <insert id="join">
+    INSERT INTO members (film_id,user_id) VALUES (#{filmId},#{userId})
+    ON DUPLICATE KEY UPDATE user_id=#{userId}
+  </insert>
+  <insert id="invite">INSERT INTO invitations (film_id,user_id) VALUES (#{filmId},#{userId})</insert>
+  <select id="invitations" resultType="map">
+    SELECT f.id,f.title,u.name AS director FROM films f JOIN users u ON u.id=f.owner_id
+    JOIN invitations i ON f.id=i.film_id WHERE i.user_id=#{userId}
+    AND NOT EXISTS(SELECT 1 FROM members WHERE film_id=f.id AND user_id=#{userId})
+  </select>
+  <delete id="respond">DELETE FROM invitations WHERE film_id=#{filmId} AND user_id=#{userId}</delete>
+</mapper>

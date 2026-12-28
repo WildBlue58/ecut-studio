@@ -1,0 +1,17 @@
+/target/
+/media/
+/web/node_modules/
+/web/dist/
+*.log
+.env
+.idea/
+.vscode/
+*.iml
+.DS_Store
+/.taste-skill/
+
+# 实名课程材料和提交包仅供本地使用
+*.docx
+!/docs/东理片场课程报告-公开版.docx
+*课程报告*.pdf
+*.zip

@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="studio.ScreenMapper">
+  <insert id="credit">
+    INSERT INTO credits(film_id,user_id,screen_name,duties,confirmed)
+    VALUES(#{filmId},#{userId},#{name},#{duties},#{confirmed})
+    ON DUPLICATE KEY UPDATE screen_name=#{name}, duties=#{duties}, confirmed=#{confirmed}, revision=revision+1
+  </insert>
+  <select id="team" resultType="map">
+    SELECT c.user_id AS userId,c.screen_name AS name,c.duties,c.confirmed+0 AS confirmed,c.revision
+    FROM credits c WHERE film_id=#{filmId} AND (confirmed OR user_id=#{userId})
+    ORDER BY c.user_id
+  </select>
+  <select id="approved" resultType="map">
+    SELECT id,version_no AS versionNo,caption_name IS NOT NULL AS captions FROM cuts
+    WHERE film_id=#{filmId} AND approved ORDER BY version_no DESC
+  </select>
+  <select id="live" resultType="long">SELECT id FROM screenings WHERE film_id=#{filmId}</select>
+  <delete id="remove">DELETE FROM screenings WHERE film_id=#{filmId}</delete>
+  <insert id="publish">
+    INSERT INTO screenings(film_id,cut_id,title,cover,introduction,ai_note,frame_text,at_second)
+    SELECT f.id,c.id,f.title,f.cover,#{draft.introduction},#{draft.aiNote},#{draft.frameText},#{draft.atSecond}
+    FROM films f JOIN cuts c ON c.film_id=f.id
+    WHERE f.id=#{filmId} AND c.id=#{draft.cutId} AND c.approved
+  </insert>
+  <insert id="include">
+    INSERT INTO billing(screening_id,user_id,revision)
+    SELECT s.id,c.user_id,c.revision FROM screenings s JOIN credits c ON s.film_id=c.film_id
+    WHERE s.film_id=#{filmId} AND c.user_id=#{userId} AND c.confirmed AND c.revision=#{revision}
+  </insert>
+  <!-- 撤回或变更署名后，旧版不会再次公开该署名。 -->
+  <sql id="consent">
+    JOIN billing b ON s.id=b.screening_id
+    JOIN credits cr ON cr.film_id=s.film_id AND cr.user_id=b.user_id AND cr.revision=b.revision AND cr.confirmed
+  </sql>
+  <select id="catalog" resultType="map">
+    SELECT s.id,s.title,s.cover,s.introduction,c.duration_ms AS durationMs,
+           (SELECT GROUP_CONCAT(cr.screen_name ORDER BY cr.user_id SEPARATOR '、') FROM billing b
+             JOIN credits cr ON cr.user_id=b.user_id AND cr.revision=b.revision AND cr.confirmed
+             WHERE b.screening_id=s.id AND cr.film_id=s.film_id AND cr.duties LIKE '%导演%') AS directors,
+           DATE_FORMAT(s.published_at,'%Y.%m.%d') AS published
+    <if test="id != null">,s.frame_text AS frameText,s.at_second AS atSecond,s.ai_note AS aiNote,c.caption_name IS NOT NULL AS captions</if>
+    <if test="userId != null">,cr.screen_name AS name,cr.duties</if>
+    FROM screenings s JOIN cuts c ON s.cut_id=c.id AND c.film_id=s.film_id AND c.approved
+    <if test="userId != null"><include refid="consent"/> WHERE cr.user_id=#{userId}</if>
+    <if test="id != null">WHERE s.id=#{id}</if>
+    ORDER BY s.id DESC
+  </select>
+  <select id="billing" resultType="map">
+    SELECT cr.user_id AS userId,cr.screen_name AS name,cr.duties
+    FROM screenings s <include refid="consent"/> WHERE s.id=#{id} ORDER BY cr.user_id
+  </select>
+  <select id="recruiting" resultType="map">
+    SELECT j.id,j.role_name AS role,j.film_title AS title FROM screenings s <include refid="consent"/>
+    JOIN crew_jobs j ON j.film_id=s.film_id WHERE cr.user_id=#{userId} AND j.hired_count &lt; j.capacity
+  </select>
+  <select id="file" resultType="map">
+    SELECT c.file_name AS video,c.caption_name AS caption FROM screenings s
+    JOIN cuts c ON c.id=s.cut_id AND c.film_id=s.film_id AND c.approved WHERE s.id=#{id}
+  </select>
+</mapper>

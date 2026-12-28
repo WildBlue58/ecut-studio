@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="studio.StoryMapper">
+    <update id="touch">
+        UPDATE films SET updated_at = NOW() WHERE id = #{filmId}
+    </update>
+
+    <select id="scenes" resultType="map">
+        SELECT id, film_id AS filmId, position, title, script, revision
+        FROM scenes WHERE film_id = #{filmId} ORDER BY position, id
+    </select>
+    <select id="scene" resultType="map">
+        SELECT script, revision FROM scenes WHERE film_id = #{filmId} AND id = #{sceneId}
+    </select>
+    <insert id="addScene">
+        INSERT INTO scenes (film_id, position, title, script)
+        VALUES (#{filmId}, #{position}, #{title}, #{script})
+    </insert>
+    <update id="editScene">
+        UPDATE scenes SET title = #{title}, script = #{script}, revision = revision + 1
+        WHERE film_id = #{filmId} AND id = #{id} AND revision = #{revision}
+    </update>
+    <update id="moveScene">
+        UPDATE scenes SET position = #{position} WHERE id = #{id}
+    </update>
+
+    <select id="shots" resultType="map">
+        SELECT sh.id, sh.scene_id AS sceneId, sh.position, sh.description,
+               sh.still, sh.framing, sh.sound, sh.seconds, sh.revision
+        FROM shots sh JOIN scenes sc ON sc.id = sh.scene_id
+        WHERE sc.film_id = #{filmId} ORDER BY sc.position, sh.position, sh.id
+    </select>
+    <insert id="addShot">
+        INSERT INTO shots (scene_id, position, description, framing, sound, seconds, still)
+        VALUES (#{sceneId}, #{position}, #{frame.description}, #{frame.framing}, #{frame.sound}, #{frame.seconds}, #{frame.still})
+    </insert>
+    <update id="editShot">
+        UPDATE shots SET scene_id = #{sceneId}, position = #{position}, description = #{frame.description},
+            framing = #{frame.framing}, sound = #{frame.sound}, still = #{frame.still}, seconds = #{frame.seconds}, revision = revision + 1
+        WHERE id = #{id} AND revision = #{revision}
+    </update>
+    <update id="closeGap">
+        UPDATE shots SET position = position - 1 WHERE scene_id = #{sceneId} AND position > #{position}
+    </update>
+    <update id="moveShot">
+        UPDATE shots SET position = #{position} WHERE id = #{id}
+    </update>
+</mapper>

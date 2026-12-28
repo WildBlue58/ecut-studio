@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="studio.ReviewMapper">
+    <select id="cuts" resultType="map">
+        SELECT c.id, c.version_no AS versionNo, u.name AS uploader,
+               DATE_FORMAT(c.created_at, '%Y-%m-%d %H:%i') AS createdAt,
+               c.caption_name IS NOT NULL AS hasCaption, c.approved + 0 AS approved
+        FROM cuts c JOIN users u ON u.id = c.uploaded_by
+        WHERE c.film_id = #{filmId}
+        ORDER BY c.version_no DESC
+    </select>
+
+    <select id="notes" resultType="map">
+        SELECT n.id, n.cut_id AS cutId, n.time_ms AS timeMs, n.content,
+               n.resolved + 0 AS resolved, u.name AS author
+        FROM review_notes n
+        JOIN cuts c ON c.id = n.cut_id
+        JOIN users u ON u.id = n.author_id
+        WHERE c.film_id = #{filmId}
+        ORDER BY n.time_ms, n.id
+    </select>
+
+    <select id="media" resultType="map">
+        SELECT file_name AS fileName, caption_name AS captionName, duration_ms AS durationMs
+        FROM cuts WHERE film_id = #{filmId} AND id = #{cutId}
+    </select>
+
+    <select id="lockFilm" resultType="long">
+        SELECT id FROM films WHERE id = #{filmId} FOR UPDATE
+    </select>
+
+    <insert id="insertCut">
+        INSERT INTO cuts (film_id, version_no, uploaded_by, file_name, caption_name, duration_ms)
+        SELECT #{filmId}, COALESCE(MAX(version_no), 0) + 1, #{userId}, #{fileName}, #{captionName}, #{durationMs}
+        FROM cuts WHERE film_id = #{filmId}
+    </insert>
+
+    <insert id="insertNote">
+        INSERT INTO review_notes (cut_id, author_id, time_ms, content)
+        VALUES (#{cutId}, #{userId}, #{timeMs}, #{content})
+    </insert>
+
+    <update id="resolve">
+        UPDATE review_notes n JOIN cuts c ON c.id = n.cut_id
+        SET n.resolved = #{resolved}
+        WHERE c.film_id = #{filmId} AND c.id = #{cutId} AND n.id = #{noteId}
+    </update>
+
+    <update id="approve">
+        UPDATE cuts SET approved = TRUE WHERE film_id = #{filmId} AND id = #{cutId}
+    </update>
+</mapper>
