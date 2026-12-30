@@ -12,6 +12,7 @@
 </p>
 
 <p align="center">
+  <strong><a href="https://wildblue58.github.io/ecut-studio/">在线体验 ↗</a></strong> ·
   <a href="#片场导览">片场导览</a> ·
   <a href="#技术栈">技术栈</a> ·
   <a href="#快速启动">快速启动</a> ·
@@ -22,6 +23,8 @@
 ![校园展映片单，选中《雨停之前》时显示对应剧照、简介和播放入口](docs/screenshots/screening.jpg)
 
 **东理片场**是一个校园短片协作平台。编剧把一场戏拆成镜头，导演发布招募，同学按空闲时段报名。剪辑师点开一条意见，就能回到对应版本的那一秒。展映后，观众还能沿着片尾署名找到同学的其他作品。
+
+[观看《雨停之前》](https://wildblue58.github.io/ecut-studio/#/watch/3)，点分镜对照跳到第 7 秒，再从导演的作品集进入[剧组招募](https://wildblue58.github.io/ecut-studio/#/jobs/1)。在线版使用虚构数据，样片带中文字幕、无声。登录、报名和剧组协作请[在本地运行完整版](#快速启动)。
 
 ## 片场导览
 
@@ -97,6 +100,12 @@
 - **展映撤下后。** [公开播放入口](src/main/java/studio/ScreenService.java)随展映一起关闭。剧组保留内部剪辑，观众用原链接访问会收到 `404`。
 
 </details>
+
+### GitHub Pages 演示
+
+安装前端依赖后，在仓库根目录执行 `npm --prefix web run build:pages`。将 `web/dist-pages/` **里面的文件**和空文件 `.nojekyll` 发布到 `gh-pages` 分支根目录。站点使用 `/ecut-studio/` 路径，更新 `main` 后需重新构建并发布。
+
+演示版只读取[公开样例](web/src/preview.ts)、[样片与字幕](samples)和[工作台截图](docs/screenshots)。常规构建仍输出到 `web/dist/`，由本地 Tomcat 提供服务。
 
 ## 快速启动
 
