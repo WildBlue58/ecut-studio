@@ -4,7 +4,7 @@ import { ArrowLeft, ArrowUpRight, Play, Clapperboard } from 'lucide-vue-next'
 import { api, covers } from './api'
 
 type Work = {id:number;title:string;introduction:string;cover:string;published:string;durationMs:number;directors:string|null;name?:string;duties?:string}
-type Details = Work & {aiNote:string;frameText:string;atSecond:number;captions:number;credits:{userId:number;name:string;duties:string}[]}
+type Details = Work & {aiNote:string;frameText:string;atSecond:number;captions:number;credits:{userId:number;name:string;duties:string}[];sample?:{video:string;caption:string}}
 type Portfolio = {films:Work[];jobs:{id:number;title:string;role:string}[]}
 const props = defineProps<{page:string;id?:string}>()
 const films = ref<Work[]>([])
@@ -13,6 +13,7 @@ const picked = computed(()=>films.value[active.value])
 const detail = ref<Details>()
 const portfolio = ref<Portfolio>()
 const video = ref<HTMLVideoElement>()
+const preview = import.meta.env.MODE === 'pages'
 const playRequested = location.hash.endsWith('?play')
 const ready = ref(false)
 function duration(ms:number) {
@@ -43,8 +44,8 @@ function seek() {
   <p class="empty" v-else-if="failed">暂时无法观看，影片可能已撤下。　<a href="#/" class="btn">返回片单</a></p>
   <article v-else-if="detail" class="watch">
     <a href="#/" class="back"><ArrowLeft :size="16"/>展映片单</a>
-    <video ref="video" :autoplay="playRequested" controls playsinline preload="metadata" :poster="covers[detail.cover]" :src="'/api/shows/'+detail.id+'/video'" @error="unavailable=true">
-      <track v-if="detail.captions" default kind="subtitles" label="中文" srclang="zh" :src="'/api/shows/'+detail.id+'/caption'">
+    <video ref="video" :autoplay="playRequested" controls playsinline preload="metadata" :poster="covers[detail.cover]" :src="preview ? detail.sample?.video : '/api/shows/'+detail.id+'/video'" @error="unavailable=true">
+      <track v-if="detail.captions" default kind="subtitles" label="中文" srclang="zh" :src="preview ? detail.sample?.caption : '/api/shows/'+detail.id+'/caption'">
     </video>
     <p v-if="unavailable" role="alert">视频暂时无法播放，请检查网络或返回片单。</p>
     <div class="about">
@@ -109,7 +110,7 @@ function seek() {
           <div><span>展映日期</span>{{picked.published}}</div>
         </div>
         <p :key="'text'+picked.id">{{ picked.introduction }}</p>
-        <a href="#/jobs">加入下一部影片 <ArrowUpRight :size="18"/></a>
+        <a href="#/jobs">{{ preview ? '浏览剧组招募' : '加入下一部影片' }} <ArrowUpRight :size="18"/></a>
       </footer>
     </div>
     <p class="empty" v-else>片单还在筹备。<a class="btn" href="#/new">发起第一部影片</a></p>

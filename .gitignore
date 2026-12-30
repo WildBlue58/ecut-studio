@@ -2,6 +2,7 @@
 /media/
 /web/node_modules/
 /web/dist/
+/web/dist-pages/
 *.log
 .env
 .idea/

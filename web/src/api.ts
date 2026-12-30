@@ -3,8 +3,9 @@ import { ElMessage, ElMessageBox } from 'element-plus'
 export interface User { id: number; username: string; name: string; bio: string }
 export interface Film { id: number; title: string; cover: string; synopsis: string; ownerId: number; director: string }
 
+const stills = import.meta.env.BASE_URL + 'stills/'
 export const covers: Record<string,string> = {
-  rain: '/stills/rain.jpg', sea: '/stills/sea.jpg', night: '/stills/night.jpg', campus: '/stills/campus.jpg'
+  rain: stills+'rain.jpg', sea: stills+'sea.jpg', night: stills+'night.jpg', campus: stills+'campus.jpg'
 }
 
 export const notify = (message: string) => ElMessage.success({ message, placement: 'bottom', grouping: true, duration: 2100 })
@@ -21,6 +22,11 @@ export function setViewer(user: User | null) { viewer = user?.id || 0 }
 export class ApiError extends Error {}
 
 export async function api<T = void>(path: string, body?: unknown): Promise<T> {
+  if (import.meta.env.MODE === 'pages') {
+    if (body !== undefined) throw new ApiError('在线演示仅供浏览')
+    const { preview } = await import('./preview')
+    return preview(path) as T
+  }
   try {
     const upload = body instanceof FormData
     const res = await fetch('/api' + path, body === undefined ? {} : {

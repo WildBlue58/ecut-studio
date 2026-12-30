@@ -8,7 +8,7 @@ const labels = { pending: '待处理', accepted: '已录用', rejected: '未录�
 type Job = {
   id: number, filmTitle: string, roleName: string, capacity: number, hiredCount: number,
   campus: string, weekday: string, startTime: string, endTime: string,
-  equipment: string, description: string, cover: string | null, manageFilmId?: number | null
+  equipment: string, description: string, cover: string | null, manageFilmId?: number | null, sampleId?: number
 }
 type Result = Job & {
   status: keyof typeof labels, filmId: number | null, availability: string, note: string | null
@@ -150,7 +150,8 @@ async function apply(id: number) {
         <div><span>拍摄校区</span><b>{{ current.job.campus }}</b></div>
         <div><span>工作时段</span><b>{{ current.job.weekday }}　{{ current.job.startTime }} – {{ current.job.endTime }}</b></div>
         <div><span>{{ current.application?'申请状态':'剩余名额' }}</span><b>{{ current.application? labels[current.application.status] : (current.job.capacity-current.job.hiredCount)+' 人' }}</b></div>
-        <a v-if="current.job.manageFilmId" class="ticket" :href="'#/film/'+current.job.manageFilmId+'/crew'">管理招募<ArrowUpRight :size="21"/></a>
+        <a v-if="current.job.sampleId" class="ticket" :href="'#/watch/'+current.job.sampleId">观看样片<ArrowUpRight :size="21"/></a>
+        <a v-else-if="current.job.manageFilmId" class="ticket" :href="'#/film/'+current.job.manageFilmId+'/crew'">管理招募<ArrowUpRight :size="21"/></a>
         <button v-else class="ticket" @click="toggle(current.job.id)">{{current.application?'查看申请':user?'申请岗位':'登录后申请'}}<ArrowUpRight :size="21"/></button>
       </aside>
     </section>
